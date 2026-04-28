@@ -1,0 +1,208 @@
+# ─────────────────────────────────────────────
+#  DZExpress — Data Connect Mutations
+# ─────────────────────────────────────────────
+
+mutation CreateUser($firebaseUid: String!, $email: String!, $firstName: String!, $lastName: String!, $preferredLanguage: String!) @auth(level: USER) {
+  user_insert(data: {
+    firebaseUid: $firebaseUid
+    email: $email
+    firstName: $firstName
+    lastName: $lastName
+    preferredLanguage: $preferredLanguage
+  })
+}
+
+mutation UpdateUserProfile($id: UUID!, $firstName: String, $lastName: String, $phone: String, $avatarUrl: String, $wilaya: WilayaCode, $address: String, $preferredLanguage: String) @auth(level: USER) {
+  user_update(key: { id: $id }, data: {
+    firstName: $firstName
+    lastName: $lastName
+    phone: $phone
+    avatarUrl: $avatarUrl
+    wilaya: $wilaya
+    address: $address
+    preferredLanguage: $preferredLanguage
+    updatedAt_expr: "request.time"
+  })
+}
+
+mutation PromoteUserToEntrepreneur($id: UUID!) @auth(level: USER) {
+  user_update(key: { id: $id }, data: { role: ENTREPRENEUR, updatedAt_expr: "request.time" })
+}
+
+mutation CreateShop(
+  $ownerId: UUID!, $nameAr: String!, $nameFr: String, $nameEn: String,
+  $descriptionAr: String, $category: String!, $wilaya: WilayaCode!,
+  $address: String!, $latitude: Float, $longitude: Float,
+  $phone: String, $whatsapp: String, $email: String
+) @auth(level: USER) {
+  shop_insert(data: {
+    owner: { id: $ownerId }
+    nameAr: $nameAr nameFr: $nameFr nameEn: $nameEn
+    descriptionAr: $descriptionAr
+    category: $category
+    wilaya: $wilaya address: $address
+    latitude: $latitude longitude: $longitude
+    phone: $phone whatsapp: $whatsapp email: $email
+  })
+}
+
+mutation UpdateShop(
+  $id: UUID!, $nameAr: String, $nameFr: String, $nameEn: String,
+  $descriptionAr: String, $descriptionFr: String, $descriptionEn: String,
+  $logoUrl: String, $bannerUrl: String, $category: String,
+  $address: String, $latitude: Float, $longitude: Float,
+  $phone: String, $whatsapp: String, $deliveryAvailable: Boolean, $deliveryWilayas: String
+) @auth(level: USER) {
+  shop_update(key: { id: $id }, data: {
+    nameAr: $nameAr nameFr: $nameFr nameEn: $nameEn
+    descriptionAr: $descriptionAr descriptionFr: $descriptionFr descriptionEn: $descriptionEn
+    logoUrl: $logoUrl bannerUrl: $bannerUrl
+    category: $category address: $address
+    latitude: $latitude longitude: $longitude
+    phone: $phone whatsapp: $whatsapp
+    deliveryAvailable: $deliveryAvailable deliveryWilayas: $deliveryWilayas
+    updatedAt_expr: "request.time"
+  })
+}
+
+mutation CreateProduct(
+  $shopId: UUID!, $nameAr: String!, $nameFr: String, $nameEn: String,
+  $descriptionAr: String, $price: Float!, $discountPrice: Float,
+  $type: ProductType!, $stockQuantity: Int, $mainImageUrl: String!, $tags: String
+) @auth(level: USER) {
+  product_insert(data: {
+    shop: { id: $shopId }
+    nameAr: $nameAr nameFr: $nameFr nameEn: $nameEn
+    descriptionAr: $descriptionAr
+    price: $price discountPrice: $discountPrice
+    type: $type stockQuantity: $stockQuantity
+    mainImageUrl: $mainImageUrl tags: $tags
+  })
+}
+
+mutation UpdateProductStatus($id: UUID!, $status: ProductStatus!) @auth(level: USER) {
+  product_update(key: { id: $id }, data: { status: $status, updatedAt_expr: "request.time" })
+}
+
+mutation UpdateProduct(
+  $id: UUID!, $nameAr: String, $nameFr: String, $descriptionAr: String,
+  $price: Float, $discountPrice: Float, $stockQuantity: Int, $mainImageUrl: String, $tags: String
+) @auth(level: USER) {
+  product_update(key: { id: $id }, data: {
+    nameAr: $nameAr nameFr: $nameFr descriptionAr: $descriptionAr
+    price: $price discountPrice: $discountPrice stockQuantity: $stockQuantity
+    mainImageUrl: $mainImageUrl tags: $tags updatedAt_expr: "request.time"
+  })
+}
+
+mutation AddProductImage($productId: UUID!, $imageUrl: String!, $altText: String, $sortOrder: Int!) @auth(level: USER) {
+  productImage_insert(data: {
+    product: { id: $productId }
+    imageUrl: $imageUrl altText: $altText sortOrder: $sortOrder
+  })
+}
+
+mutation CreateOrder(
+  $orderNumber: String!, $buyerId: UUID!, $shopId: UUID!,
+  $paymentMethod: PaymentMethod, $subtotal: Float!, $deliveryFee: Float!,
+  $discount: Float!, $total: Float!, $deliveryAddress: String, $deliveryWilaya: WilayaCode, $notes: String
+) @auth(level: USER) {
+  order_insert(data: {
+    orderNumber: $orderNumber
+    buyer: { id: $buyerId }
+    shop: { id: $shopId }
+    paymentMethod: $paymentMethod
+    subtotal: $subtotal deliveryFee: $deliveryFee discount: $discount total: $total
+    deliveryAddress: $deliveryAddress deliveryWilaya: $deliveryWilaya notes: $notes
+  })
+}
+
+mutation UpdateOrderStatus($id: UUID!, $status: OrderStatus!) @auth(level: USER) {
+  order_update(key: { id: $id }, data: { status: $status, updatedAt_expr: "request.time" })
+}
+
+mutation UpdateOrderPayment($id: UUID!, $paymentStatus: PaymentStatus!, $chargilyCheckoutId: String, $chargilyInvoiceId: String, $paidAt: Timestamp) @auth(level: NO_ACCESS) {
+  order_update(key: { id: $id }, data: {
+    paymentStatus: $paymentStatus
+    chargilyCheckoutId: $chargilyCheckoutId
+    chargilyInvoiceId: $chargilyInvoiceId
+    paidAt: $paidAt
+    status: PROCESSING
+    updatedAt_expr: "request.time"
+  })
+}
+
+mutation CreateOrderItem($orderId: UUID!, $productId: UUID!, $quantity: Int!, $unitPrice: Float!, $totalPrice: Float!, $selectedAttributes: String) @auth(level: USER) {
+  orderItem_insert(data: {
+    order: { id: $orderId }
+    product: { id: $productId }
+    quantity: $quantity unitPrice: $unitPrice totalPrice: $totalPrice
+    selectedAttributes: $selectedAttributes
+  })
+}
+
+mutation CreateReview(
+  $reviewerId: UUID!, $shopId: UUID, $productId: UUID, $orderId: UUID!,
+  $rating: Int!, $titleAr: String, $commentAr: String, $commentFr: String
+) @auth(level: USER) {
+  review_insert(data: {
+    reviewer: { id: $reviewerId }
+    shop: { id: $shopId }
+    product: { id: $productId }
+    order: { id: $orderId }
+    rating: $rating titleAr: $titleAr commentAr: $commentAr commentFr: $commentFr
+  })
+}
+
+mutation AddCartItem($cartId: UUID!, $productId: UUID!, $quantity: Int!, $selectedAttributes: String) @auth(level: USER) {
+  cartItem_insert(data: {
+    cart: { id: $cartId }
+    product: { id: $productId }
+    quantity: $quantity
+    selectedAttributes: $selectedAttributes
+  })
+}
+
+mutation UpdateCartItemQuantity($id: UUID!, $quantity: Int!) @auth(level: USER) {
+  cartItem_update(key: { id: $id }, data: { quantity: $quantity })
+}
+
+mutation DeleteCartItem($id: UUID!) @auth(level: USER) {
+  cartItem_delete(key: { id: $id })
+}
+
+mutation CreateOrGetCart($userId: UUID!) @auth(level: USER) {
+  cart_upsert(data: { user: { id: $userId }, updatedAt_expr: "request.time" })
+}
+
+mutation SendMessage($conversationId: UUID!, $senderId: UUID!, $content: String!, $imageUrl: String) @auth(level: USER) {
+  message_insert(data: {
+    conversation: { id: $conversationId }
+    sender: { id: $senderId }
+    content: $content imageUrl: $imageUrl
+  })
+}
+
+mutation CreateOrGetConversation($buyerId: UUID!, $shopId: UUID!, $productId: UUID) @auth(level: USER) {
+  conversation_upsert(data: {
+    buyer: { id: $buyerId }
+    shop: { id: $shopId }
+    product: { id: $productId }
+    lastMessageAt_expr: "request.time"
+  })
+}
+
+mutation CreateNotification($userId: UUID!, $titleAr: String!, $bodyAr: String!, $type: String!, $referenceId: String) @auth(level: NO_ACCESS) {
+  notification_insert(data: {
+    user: { id: $userId }
+    titleAr: $titleAr bodyAr: $bodyAr
+    type: $type referenceId: $referenceId
+  })
+}
+
+mutation MarkNotificationsRead($userId: UUID!) @auth(level: USER) {
+  notifications_updateMany(
+    where: { user: { id: { eq: $userId } }, isRead: { eq: false } }
+    data: { isRead: true }
+  )
+}

@@ -1,0 +1,300 @@
+# ─────────────────────────────────────────────
+#  DZExpress — Firebase Data Connect Schema
+#  PostgreSQL via Cloud SQL
+# ─────────────────────────────────────────────
+
+# ── ENUMS ──────────────────────────────────────
+
+enum UserRole {
+  BUYER
+  ENTREPRENEUR
+  ADMIN
+}
+
+enum ShopStatus {
+  PENDING_REVIEW
+  ACTIVE
+  SUSPENDED
+  CLOSED
+}
+
+enum ProductStatus {
+  DRAFT
+  ACTIVE
+  OUT_OF_STOCK
+  ARCHIVED
+}
+
+enum ProductType {
+  PHYSICAL
+  SERVICE
+  DIGITAL
+}
+
+enum OrderStatus {
+  PENDING_PAYMENT
+  PAYMENT_CONFIRMED
+  PROCESSING
+  SHIPPED
+  DELIVERED
+  CANCELLED
+  REFUNDED
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+  REFUNDED
+}
+
+enum PaymentMethod {
+  EDAHABIA
+  CIB
+  CASH_ON_DELIVERY
+}
+
+enum MessageStatus {
+  SENT
+  DELIVERED
+  READ
+}
+
+enum WilayaCode {
+  W01 W02 W03 W04 W05 W06 W07 W08 W09 W10
+  W11 W12 W13 W14 W15 W16 W17 W18 W19 W20
+  W21 W22 W23 W24 W25 W26 W27 W28 W29 W30
+  W31 W32 W33 W34 W35 W36 W37 W38 W39 W40
+  W41 W42 W43 W44 W45 W46 W47 W48 W49 W50
+  W51 W52 W53 W54 W55 W56 W57 W58
+}
+
+# ── TABLES ─────────────────────────────────────
+
+type User @table(name: "users", singular: "user", plural: "users") {
+  id: UUID! @default(expr: "uuidV4()")
+  firebaseUid: String! @unique
+  email: String! @unique
+  phone: String @unique
+  firstName: String!
+  lastName: String!
+  avatarUrl: String
+  role: UserRole! @default(value: BUYER)
+  preferredLanguage: String! @default(value: "ar")
+  wilaya: WilayaCode
+  address: String
+  isVerified: Boolean! @default(value: false)
+  isActive: Boolean! @default(value: true)
+  createdAt: Timestamp! @default(expr: "request.time")
+  updatedAt: Timestamp! @default(expr: "request.time")
+}
+
+type Shop @table(name: "shops", singular: "shop", plural: "shops") {
+  id: UUID! @default(expr: "uuidV4()")
+  owner: User!
+  nameAr: String!
+  nameFr: String
+  nameEn: String
+  descriptionAr: String
+  descriptionFr: String
+  descriptionEn: String
+  logoUrl: String
+  bannerUrl: String
+  category: String!
+  subCategory: String
+  wilaya: WilayaCode!
+  address: String!
+  latitude: Float
+  longitude: Float
+  phone: String
+  whatsapp: String
+  email: String
+  status: ShopStatus! @default(value: PENDING_REVIEW)
+  isVerified: Boolean! @default(value: false)
+  averageRating: Float @default(value: 0.0)
+  totalReviews: Int! @default(value: 0)
+  totalSales: Int! @default(value: 0)
+  deliveryAvailable: Boolean! @default(value: false)
+  deliveryWilayas: String
+  chargilyApiKey: String
+  chargilyApiSecret: String
+  createdAt: Timestamp! @default(expr: "request.time")
+  updatedAt: Timestamp! @default(expr: "request.time")
+}
+
+type Product @table(name: "products", singular: "product", plural: "products") {
+  id: UUID! @default(expr: "uuidV4()")
+  shop: Shop!
+  nameAr: String!
+  nameFr: String
+  nameEn: String
+  descriptionAr: String
+  descriptionFr: String
+  descriptionEn: String
+  price: Float!
+  discountPrice: Float
+  currency: String! @default(value: "DZD")
+  type: ProductType! @default(value: PHYSICAL)
+  status: ProductStatus! @default(value: DRAFT)
+  stockQuantity: Int @default(value: 0)
+  sku: String @unique
+  mainImageUrl: String!
+  averageRating: Float @default(value: 0.0)
+  totalReviews: Int! @default(value: 0)
+  totalSold: Int! @default(value: 0)
+  viewCount: Int! @default(value: 0)
+  tags: String
+  createdAt: Timestamp! @default(expr: "request.time")
+  updatedAt: Timestamp! @default(expr: "request.time")
+}
+
+type ProductImage @table(name: "product_images", singular: "productImage", plural: "productImages") {
+  id: UUID! @default(expr: "uuidV4()")
+  product: Product!
+  imageUrl: String!
+  altText: String
+  sortOrder: Int! @default(value: 0)
+  createdAt: Timestamp! @default(expr: "request.time")
+}
+
+type ProductAttribute @table(name: "product_attributes", singular: "productAttribute", plural: "productAttributes") {
+  id: UUID! @default(expr: "uuidV4()")
+  product: Product!
+  nameAr: String!
+  nameFr: String
+  nameEn: String
+  attributeType: String!
+  isRequired: Boolean! @default(value: false)
+}
+
+type ProductAttributeValue @table(name: "product_attribute_values", singular: "productAttributeValue", plural: "productAttributeValues") {
+  id: UUID! @default(expr: "uuidV4()")
+  attribute: ProductAttribute!
+  valueAr: String!
+  valueFr: String
+  valueEn: String
+  priceModifier: Float @default(value: 0.0)
+  stockQuantity: Int @default(value: 0)
+}
+
+type Order @table(name: "orders", singular: "order", plural: "orders") {
+  id: UUID! @default(expr: "uuidV4()")
+  orderNumber: String! @unique
+  buyer: User!
+  shop: Shop!
+  status: OrderStatus! @default(value: PENDING_PAYMENT)
+  paymentStatus: PaymentStatus! @default(value: PENDING)
+  paymentMethod: PaymentMethod
+  chargilyCheckoutId: String @unique
+  chargilyInvoiceId: String
+  subtotal: Float!
+  deliveryFee: Float! @default(value: 0.0)
+  discount: Float! @default(value: 0.0)
+  total: Float!
+  currency: String! @default(value: "DZD")
+  deliveryAddress: String
+  deliveryWilaya: WilayaCode
+  notes: String
+  cancelReason: String
+  paidAt: Timestamp
+  deliveredAt: Timestamp
+  createdAt: Timestamp! @default(expr: "request.time")
+  updatedAt: Timestamp! @default(expr: "request.time")
+}
+
+type OrderItem @table(name: "order_items", singular: "orderItem", plural: "orderItems") {
+  id: UUID! @default(expr: "uuidV4()")
+  order: Order!
+  product: Product!
+  quantity: Int!
+  unitPrice: Float!
+  totalPrice: Float!
+  selectedAttributes: String
+  createdAt: Timestamp! @default(expr: "request.time")
+}
+
+type Review @table(name: "reviews", singular: "review", plural: "reviews") {
+  id: UUID! @default(expr: "uuidV4()")
+  reviewer: User!
+  shop: Shop
+  product: Product
+  order: Order!
+  rating: Int!
+  titleAr: String
+  titleFr: String
+  titleEn: String
+  commentAr: String
+  commentFr: String
+  commentEn: String
+  isVerifiedPurchase: Boolean! @default(value: true)
+  helpfulCount: Int! @default(value: 0)
+  ownerReply: String
+  createdAt: Timestamp! @default(expr: "request.time")
+  updatedAt: Timestamp! @default(expr: "request.time")
+}
+
+type Conversation @table(name: "conversations", singular: "conversation", plural: "conversations") {
+  id: UUID! @default(expr: "uuidV4()")
+  buyer: User!
+  shop: Shop!
+  product: Product
+  lastMessage: String
+  lastMessageAt: Timestamp
+  buyerUnreadCount: Int! @default(value: 0)
+  shopUnreadCount: Int! @default(value: 0)
+  isArchived: Boolean! @default(value: false)
+  createdAt: Timestamp! @default(expr: "request.time")
+}
+
+type Message @table(name: "messages", singular: "message", plural: "messages") {
+  id: UUID! @default(expr: "uuidV4()")
+  conversation: Conversation!
+  sender: User!
+  content: String!
+  imageUrl: String
+  status: MessageStatus! @default(value: SENT)
+  createdAt: Timestamp! @default(expr: "request.time")
+}
+
+type Cart @table(name: "carts", singular: "cart", plural: "carts") {
+  id: UUID! @default(expr: "uuidV4()")
+  user: User! @unique
+  createdAt: Timestamp! @default(expr: "request.time")
+  updatedAt: Timestamp! @default(expr: "request.time")
+}
+
+type CartItem @table(name: "cart_items", singular: "cartItem", plural: "cartItems") {
+  id: UUID! @default(expr: "uuidV4()")
+  cart: Cart!
+  product: Product!
+  quantity: Int!
+  selectedAttributes: String
+  createdAt: Timestamp! @default(expr: "request.time")
+}
+
+type Notification @table(name: "notifications", singular: "notification", plural: "notifications") {
+  id: UUID! @default(expr: "uuidV4()")
+  user: User!
+  titleAr: String!
+  titleFr: String
+  titleEn: String
+  bodyAr: String!
+  bodyFr: String
+  bodyEn: String
+  type: String!
+  referenceId: String
+  isRead: Boolean! @default(value: false)
+  createdAt: Timestamp! @default(expr: "request.time")
+}
+
+type ShopAnalytics @table(name: "shop_analytics", singular: "shopAnalytic", plural: "shopAnalytics") {
+  id: UUID! @default(expr: "uuidV4()")
+  shop: Shop!
+  date: Date!
+  totalRevenue: Float! @default(value: 0.0)
+  totalOrders: Int! @default(value: 0)
+  totalProductViews: Int! @default(value: 0)
+  newCustomers: Int! @default(value: 0)
+  returningCustomers: Int! @default(value: 0)
+  averageOrderValue: Float! @default(value: 0.0)
+}

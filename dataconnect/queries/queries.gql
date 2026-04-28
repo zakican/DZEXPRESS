@@ -1,0 +1,204 @@
+# ─────────────────────────────────────────────
+#  DZExpress — Data Connect Queries
+# ─────────────────────────────────────────────
+
+query GetUserByFirebaseUid($firebaseUid: String!) @auth(level: USER) {
+  user(key: { firebaseUid: $firebaseUid }) {
+    id firebaseUid email phone firstName lastName avatarUrl role
+    preferredLanguage wilaya address isVerified isActive createdAt
+  }
+}
+
+query GetShopById($id: UUID!) @auth(level: PUBLIC) {
+  shop(key: { id: $id }) {
+    id nameAr nameFr nameEn descriptionAr descriptionFr descriptionEn
+    logoUrl bannerUrl category wilaya address latitude longitude
+    phone whatsapp email status isVerified averageRating totalReviews
+    totalSales deliveryAvailable deliveryWilayas
+    owner { id firstName lastName avatarUrl }
+  }
+}
+
+query ListActiveShopsByWilaya($wilaya: WilayaCode!, $category: String, $limit: Int, $offset: Int) @auth(level: PUBLIC) {
+  shops(
+    where: {
+      wilaya: { eq: $wilaya }
+      status: { eq: ACTIVE }
+      category: { eq: $category }
+    }
+    limit: $limit
+    offset: $offset
+    orderBy: [{ averageRating: DESC }, { totalSales: DESC }]
+  ) {
+    id nameAr nameFr nameEn logoUrl bannerUrl category wilaya
+    averageRating totalReviews totalSales isVerified deliveryAvailable
+  }
+}
+
+query SearchShops($searchTerm: String!, $wilaya: WilayaCode, $minRating: Float, $limit: Int) @auth(level: PUBLIC) {
+  shops(
+    where: {
+      _or: [
+        { nameAr: { contains: $searchTerm } }
+        { nameFr: { contains: $searchTerm } }
+        { nameEn: { contains: $searchTerm } }
+        { category: { contains: $searchTerm } }
+      ]
+      status: { eq: ACTIVE }
+      wilaya: { eq: $wilaya }
+      averageRating: { ge: $minRating }
+    }
+    limit: $limit
+    orderBy: [{ averageRating: DESC }]
+  ) {
+    id nameAr nameFr nameEn logoUrl category wilaya averageRating totalReviews isVerified
+  }
+}
+
+query GetProductById($id: UUID!) @auth(level: PUBLIC) {
+  product(key: { id: $id }) {
+    id nameAr nameFr nameEn descriptionAr descriptionFr descriptionEn
+    price discountPrice currency type status stockQuantity mainImageUrl
+    averageRating totalReviews totalSold
+    shop { id nameAr nameFr logoUrl wilaya averageRating isVerified }
+    productImages_on_product { id imageUrl altText sortOrder }
+    productAttributes_on_product {
+      id nameAr nameFr nameEn attributeType isRequired
+      productAttributeValues_on_attribute {
+        id valueAr valueFr valueEn priceModifier stockQuantity
+      }
+    }
+  }
+}
+
+query ListProductsByShop($shopId: UUID!, $status: ProductStatus, $limit: Int, $offset: Int) @auth(level: PUBLIC) {
+  products(
+    where: { shop: { id: { eq: $shopId } }, status: { eq: $status } }
+    limit: $limit
+    offset: $offset
+    orderBy: [{ createdAt: DESC }]
+  ) {
+    id nameAr nameFr nameEn price discountPrice mainImageUrl status
+    stockQuantity averageRating totalReviews totalSold type
+  }
+}
+
+query GetOrdersByBuyer($buyerId: UUID!, $status: OrderStatus, $limit: Int, $offset: Int) @auth(level: USER) {
+  orders(
+    where: { buyer: { id: { eq: $buyerId } }, status: { eq: $status } }
+    limit: $limit
+    offset: $offset
+    orderBy: [{ createdAt: DESC }]
+  ) {
+    id orderNumber status paymentStatus paymentMethod total currency
+    createdAt deliveredAt
+    shop { id nameAr nameFr logoUrl }
+    orderItems_on_order {
+      id quantity unitPrice totalPrice
+      product { id nameAr mainImageUrl }
+    }
+  }
+}
+
+query GetOrdersByShop($shopId: UUID!, $status: OrderStatus, $limit: Int, $offset: Int) @auth(level: USER) {
+  orders(
+    where: { shop: { id: { eq: $shopId } }, status: { eq: $status } }
+    limit: $limit
+    offset: $offset
+    orderBy: [{ createdAt: DESC }]
+  ) {
+    id orderNumber status paymentStatus paymentMethod total currency createdAt
+    buyer { id firstName lastName phone avatarUrl }
+    orderItems_on_order {
+      id quantity unitPrice totalPrice selectedAttributes
+      product { id nameAr mainImageUrl }
+    }
+  }
+}
+
+query GetOrderById($id: UUID!) @auth(level: USER) {
+  order(key: { id: $id }) {
+    id orderNumber status paymentStatus paymentMethod chargilyCheckoutId
+    subtotal deliveryFee discount total currency
+    deliveryAddress deliveryWilaya notes cancelReason paidAt deliveredAt createdAt
+    buyer { id firstName lastName phone email avatarUrl }
+    shop { id nameAr nameFr logoUrl phone whatsapp }
+    orderItems_on_order {
+      id quantity unitPrice totalPrice selectedAttributes
+      product { id nameAr nameFr mainImageUrl price }
+    }
+  }
+}
+
+query GetReviewsByProduct($productId: UUID!, $limit: Int, $offset: Int) @auth(level: PUBLIC) {
+  reviews(
+    where: { product: { id: { eq: $productId } } }
+    limit: $limit
+    offset: $offset
+    orderBy: [{ createdAt: DESC }]
+  ) {
+    id rating titleAr titleFr commentAr commentFr isVerifiedPurchase
+    helpfulCount ownerReply createdAt
+    reviewer { id firstName lastName avatarUrl }
+  }
+}
+
+query GetConversationsByBuyer($buyerId: UUID!) @auth(level: USER) {
+  conversations(
+    where: { buyer: { id: { eq: $buyerId } } }
+    orderBy: [{ lastMessageAt: DESC }]
+  ) {
+    id lastMessage lastMessageAt buyerUnreadCount
+    shop { id nameAr nameFr logoUrl }
+    product { id nameAr mainImageUrl }
+  }
+}
+
+query GetMessagesByConversation($conversationId: UUID!, $limit: Int, $offset: Int) @auth(level: USER) {
+  messages(
+    where: { conversation: { id: { eq: $conversationId } } }
+    limit: $limit
+    offset: $offset
+    orderBy: [{ createdAt: ASC }]
+  ) {
+    id content imageUrl status createdAt
+    sender { id firstName lastName avatarUrl }
+  }
+}
+
+query GetCartByUser($userId: UUID!) @auth(level: USER) {
+  cart(key: { user: { id: $userId } }) {
+    id
+    cartItems_on_cart {
+      id quantity selectedAttributes
+      product {
+        id nameAr nameFr price discountPrice mainImageUrl status stockQuantity
+        shop { id nameAr nameFr logoUrl }
+      }
+    }
+  }
+}
+
+query GetShopAnalytics($shopId: UUID!, $startDate: Date!, $endDate: Date!) @auth(level: USER) {
+  shopAnalytics(
+    where: {
+      shop: { id: { eq: $shopId } }
+      date: { ge: $startDate, le: $endDate }
+    }
+    orderBy: [{ date: ASC }]
+  ) {
+    id date totalRevenue totalOrders totalProductViews
+    newCustomers returningCustomers averageOrderValue
+  }
+}
+
+query GetFeaturedShops($limit: Int) @auth(level: PUBLIC) {
+  shops(
+    where: { status: { eq: ACTIVE }, isVerified: { eq: true } }
+    limit: $limit
+    orderBy: [{ averageRating: DESC }, { totalSales: DESC }]
+  ) {
+    id nameAr nameFr nameEn logoUrl bannerUrl category wilaya
+    averageRating totalReviews totalSales
+  }
+}

@@ -1,0 +1,13 @@
+specVersion: "v1alpha"
+serviceId: "dzexpress-service"
+location: "europe-west1"
+schema:
+  source: "./schema"
+  datasource:
+    postgresql:
+      database: "dzexpress_db"
+      cloudSql:
+        instanceId: "dzexpress-cloudsql"
+connectorDirs:
+  - "./mutations"
+  - "./queries"
